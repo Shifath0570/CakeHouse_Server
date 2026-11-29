@@ -1,5 +1,7 @@
 {
   "dependencies": {
-    "index.js": "^0.0.3"
+    "index.js": "^0.0.3",
+    "mongodb": "^7.9.1",
+    "mongoose": "^9.13.1"
   }
 }
