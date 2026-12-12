@@ -26,20 +26,21 @@ app.use(async (req, res, next) => {
 });
 
 // Routes
-const noticeRoutes = require('./routes/noticeRoutes');
+const cakeRoutes = require('./routes/cakeRoutes');
 
 
 // Use routes
-app.use('/api/notices', noticeRoutes);
+app.use('/api/cakes', cakeRoutes);
 
 
 // Welcome route
 app.get('/', (req, res) => {
   res.json({
     success: true,
-    message: 'Welcome to the EduManage API'
+    message: 'Welcome to the CakeHouse API'
   });
 });
+
 
 // 404 handler
 app.use((req, res) => {
