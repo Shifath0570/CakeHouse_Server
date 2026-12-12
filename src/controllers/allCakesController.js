@@ -40,7 +40,7 @@ const getAllCakes = async (req, res) => {
       ];
     }
 
-    const cakes = await Cake.find(filter).sort({ createdAt: -1 });
+    const cakes = await allCakes.find(filter).sort({ createdAt: -1 });
     return res.status(200).json({ cakes });
   } catch (error) {
     return res.status(500).json({
@@ -52,7 +52,7 @@ const getAllCakes = async (req, res) => {
 // GET /api/cakes/:id
 const getCakeById = async (req, res) => {
   try {
-    const cake = await Cake.findOne(buildCakeFilter(req.params.id));
+    const cake = await allCakes.findOne(buildCakeFilter(req.params.id));
     if (!cake) {
       return res.status(404).json({ message: 'Cake not found.' });
     }
@@ -79,9 +79,9 @@ const createCake = async (req, res) => {
       });
     }
 
-    const count = await Cake.countDocuments();
+    const count = await allCakes.countDocuments();
 
-    const cake = await Cake.create({
+    const cake = await allCakes.create({
       cakeCode: body.cakeCode || body.id || `CAKE-${101 + count}`,
       name: String(body.name).trim(),
       category: body.category || 'Birthday',
@@ -195,7 +195,7 @@ const updateCake = async (req, res) => {
       );
     }
 
-    const updatedCake = await Cake.findOneAndUpdate(
+    const updatedCake = await allCakes.findOneAndUpdate(
       buildCakeFilter(req.params.id),
       { $set: updates },
       { new: true, runValidators: true }
@@ -219,7 +219,7 @@ const updateCake = async (req, res) => {
 // DELETE /api/cakes/:id
 const deleteCake = async (req, res) => {
   try {
-    const deletedCake = await Cake.findOneAndDelete(
+    const deletedCake = await allCakes.findOneAndDelete(
       buildCakeFilter(req.params.id)
     );
 
