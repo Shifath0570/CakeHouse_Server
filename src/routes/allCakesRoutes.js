@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const {getAllCakes, getCakeById, createCake, updateCake, deleteCake,} = require('../controllers/cakeController');
+const {getAllCakes, getCakeById, createCake, updateCake, deleteCake,} = require('../controllers/allCakesController');
 
 // Public routes to view cakes
 router.get('/', getAllCakes);

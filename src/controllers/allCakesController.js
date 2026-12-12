@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const Cake = require('../models/Cake');
+const allCakes = require('../models/allCakes');
 
 const buildCakeFilter = (paramId) => {
   if (mongoose.Types.ObjectId.isValid(paramId)) {
