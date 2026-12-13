@@ -27,10 +27,12 @@ app.use(async (req, res, next) => {
 
 // Routes
 const allCakesRoutes = require('./routes/allCakesRoutes');
+const occasionCakesRoutes = require('./routes/occasionCakesRoutes');
 
 
 // Use routes
-app.use('/api/cakes', allCakesRoutes);
+app.use('/api/allcakes', allCakesRoutes);
+app.use('/api/occasioncakes', occasionCakesRoutes);
 
 
 // Welcome route
