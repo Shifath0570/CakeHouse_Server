@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 const occasionCakes = require('../models/occasionCakes');
 
@@ -11,15 +12,19 @@ const buildOccasionFilter = (paramId) => {
 // GET /api/occasioncakes
 const getAllOccasionCakes = async (req, res) => {
   try {
-    const { occasion, freebiesOnly, active, q } = req.query;
+    const { occasion, freebiesOnly, active, status, q } = req.query;
     const filter = {};
 
     if (occasion && occasion !== 'All') {
       filter.occasion = occasion;
     }
 
+    if (status && status !== 'All') {
+      filter.status = status;
+    }
+
     if (freebiesOnly === 'true') {
-      filter['freeCakeOffer.enabled'] = true;
+      filter.enabled = true;
     }
 
     if (active === 'true') {
@@ -32,8 +37,8 @@ const getAllOccasionCakes = async (req, res) => {
         { name: regex },
         { occasion: regex },
         { occasionCode: regex },
-        { 'freeCakeOffer.freeCake': regex },
-        { 'freeCakeOffer.promoCode': regex },
+        { freeCake: regex },
+        { promoCode: regex },
       ];
     }
 
@@ -64,68 +69,71 @@ const getOccasionCakeById = async (req, res) => {
 // POST /api/occasioncakes
 const createOccasionCake = async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        message: 'Database is not connected.',
+      });
+    }
+
     const body = req.body;
+    const price = body.price;
+    const image = body.image;
+    const description = body.description;
 
-    const price = body.pricing?.price ?? body.price;
-    const image = body.media?.image ?? body.image;
-    const description = body.details?.description ?? body.description;
-
-    if (!body.name || !image || price === undefined || Number.isNaN(Number(price))) {
+    if (
+      !String(body.name || '').trim() ||
+      !String(image || '').trim() ||
+      !String(description || '').trim() ||
+      price === undefined ||
+      price === '' ||
+      Number.isNaN(Number(price))
+    ) {
       return res.status(400).json({
         message: 'Cake name, valid price, image URL, and description are required.',
       });
     }
 
     const count = await occasionCakes.countDocuments();
-    const offer = body.freeCakeOffer || {};
-    const offerEnabled = Boolean(offer.enabled ?? body.includeFreeCake);
+    const offerEnabled = Boolean(body.enabled ?? body.includeFreeCake);
 
     const created = await occasionCakes.create({
       occasionCode: body.occasionCode || body.id || `OCC-${201 + count}`,
       name: String(body.name).trim(),
       occasion: body.occasion || 'Birthday',
-      pricing: {
-        price: Number(price),
-        currency: body.pricing?.currency || 'BDT',
-      },
-      specs: {
-        weight: body.specs?.weight || body.weight || '2.0 lbs',
-        freePerk: String(body.specs?.freePerk ?? body.freePerk ?? '').trim(),
-      },
-      media: {
-        image: String(image).trim(),
-        altText: String(body.media?.altText || body.name).trim(),
-      },
-      details: {
-        description: String(description || '').trim(),
-      },
-      freeCakeOffer: offerEnabled
-        ? {
-            enabled: true,
-            freeCake: String(offer.freeCake ?? body.freeCakeType ?? '').trim(),
-            minOrderAmount: Number(offer.minOrderAmount ?? body.minOrderAmount) || 0,
-            promoCode:
-              (offer.promoCode ?? body.promoCode)
-                ? String(offer.promoCode ?? body.promoCode).trim().toUpperCase()
-                : null,
-            freeDelivery: Boolean(offer.freeDelivery ?? body.freeDelivery),
-          }
-        : {
-            enabled: false,
-            freeCake: '',
-            minOrderAmount: 0,
-            promoCode: null,
-            freeDelivery: false,
-          },
+      price: Number(price),
+      currency: body.currency || 'BDT',
+      weight: body.weight || '2.0 lbs',
+      freePerk: String(body.freePerk || '').trim(),
+      image: String(image).trim(),
+      altText: String(body.altText || body.name).trim(),
+      description: String(description).trim(),
+      enabled: offerEnabled,
+      freeCake: offerEnabled
+        ? String(body.freeCake ?? body.freeCakeType ?? '').trim()
+        : '',
+      minOrderAmount: offerEnabled ? Number(body.minOrderAmount) || 0 : 0,
+      promoCode:
+        offerEnabled && body.promoCode
+          ? String(body.promoCode).trim().toUpperCase()
+          : null,
+      freeDelivery: offerEnabled ? Boolean(body.freeDelivery) : false,
       status: body.status || 'published',
       active: body.active !== undefined ? Boolean(body.active) : true,
     });
+
+    console.log(
+      'Inserted into:',
+      mongoose.connection.name,
+      occasionCakes.collection.name,
+      created._id
+    );
 
     return res.status(201).json({
       message: 'Occasion cake created successfully.',
       occasionCake: created,
     });
   } catch (error) {
+    console.error('createOccasionCake error:', error);
     return res.status(500).json({
       message: error.message || 'Failed to create occasion cake.',
     });
@@ -138,46 +146,47 @@ const updateOccasionCake = async (req, res) => {
     const body = req.body;
     const updates = {};
 
+    if (body.occasionCode !== undefined) {
+      updates.occasionCode = String(body.occasionCode).trim();
+    }
     if (body.name !== undefined) updates.name = String(body.name).trim();
     if (body.occasion !== undefined) updates.occasion = body.occasion;
+    if (body.price !== undefined) updates.price = Number(body.price);
+    if (body.currency !== undefined) updates.currency = body.currency;
+    if (body.weight !== undefined) updates.weight = body.weight;
+    if (body.freePerk !== undefined) {
+      updates.freePerk = String(body.freePerk).trim();
+    }
+    if (body.image !== undefined) updates.image = String(body.image).trim();
+    if (body.altText !== undefined) {
+      updates.altText = String(body.altText).trim();
+    }
+    if (body.description !== undefined) {
+      updates.description = String(body.description).trim();
+    }
+
+    if (body.enabled !== undefined || body.includeFreeCake !== undefined) {
+      updates.enabled = Boolean(body.enabled ?? body.includeFreeCake);
+    }
+    if (body.freeCake !== undefined || body.freeCakeType !== undefined) {
+      updates.freeCake = String(
+        body.freeCake ?? body.freeCakeType ?? ''
+      ).trim();
+    }
+    if (body.minOrderAmount !== undefined) {
+      updates.minOrderAmount = Number(body.minOrderAmount) || 0;
+    }
+    if (body.promoCode !== undefined) {
+      updates.promoCode = body.promoCode
+        ? String(body.promoCode).trim().toUpperCase()
+        : null;
+    }
+    if (body.freeDelivery !== undefined) {
+      updates.freeDelivery = Boolean(body.freeDelivery);
+    }
+
     if (body.status !== undefined) updates.status = body.status;
     if (body.active !== undefined) updates.active = Boolean(body.active);
-
-    if (body.price !== undefined || body.pricing?.price !== undefined) {
-      updates['pricing.price'] = Number(body.pricing?.price ?? body.price);
-    }
-    if (body.weight !== undefined || body.specs?.weight !== undefined) {
-      updates['specs.weight'] = body.specs?.weight ?? body.weight;
-    }
-    if (body.freePerk !== undefined || body.specs?.freePerk !== undefined) {
-      updates['specs.freePerk'] = String(
-        body.specs?.freePerk ?? body.freePerk
-      ).trim();
-    }
-    if (body.image !== undefined || body.media?.image !== undefined) {
-      updates['media.image'] = String(body.media?.image ?? body.image).trim();
-    }
-    if (
-      body.description !== undefined ||
-      body.details?.description !== undefined
-    ) {
-      updates['details.description'] = String(
-        body.details?.description ?? body.description
-      ).trim();
-    }
-
-    if (body.freeCakeOffer !== undefined) {
-      const offer = body.freeCakeOffer;
-      updates.freeCakeOffer = {
-        enabled: Boolean(offer.enabled),
-        freeCake: String(offer.freeCake || '').trim(),
-        minOrderAmount: Number(offer.minOrderAmount) || 0,
-        promoCode: offer.promoCode
-          ? String(offer.promoCode).trim().toUpperCase()
-          : null,
-        freeDelivery: Boolean(offer.freeDelivery),
-      };
-    }
 
     const updated = await occasionCakes.findOneAndUpdate(
       buildOccasionFilter(req.params.id),
@@ -223,3 +232,9 @@ const deleteOccasionCake = async (req, res) => {
 };
 
 module.exports = { getAllOccasionCakes, getOccasionCakeById, createOccasionCake, updateOccasionCake, deleteOccasionCake,};
+
+
+
+
+
+
