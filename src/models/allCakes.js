@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 
 const cakeSchema = new mongoose.Schema(
@@ -17,72 +18,62 @@ const cakeSchema = new mongoose.Schema(
       default: 'Birthday',
       trim: true,
     },
-    pricing: {
-      price: {
-        type: Number,
-        required: true,
-        min: 0,
-      },
-      discountPrice: {
-        type: Number,
-        default: null,
-        min: 0,
-      },
-      currency: {
-        type: String,
-        default: 'BDT',
-        trim: true,
-      },
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
     },
-    specs: {
-      weight: {
-        type: String,
-        required: true,
-        default: '1.5 lbs',
-        trim: true,
-      },
-      flavor: {
-        type: String,
-        required: true,
-        default: 'Belgian Chocolate',
-        trim: true,
-      },
-      badge: {
-        type: String,
-        default: 'Bestseller',
-        trim: true,
-      },
+    discountPrice: {
+      type: Number,
+      default: null,
+      min: 0,
     },
-    media: {
-      image: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-      altText: {
-        type: String,
-        default: '',
-        trim: true,
-      },
+    currency: {
+      type: String,
+      default: 'BDT',
+      trim: true,
     },
-    details: {
-      description: {
-        type: String,
-        required: true,
-        trim: true,
-        maxlength: 600,
-      },
-      ingredients: {
-        type: String,
-        default: '',
-        trim: true,
-      },
+    weight: {
+      type: String,
+      required: true,
+      default: '1.5 lbs',
+      trim: true,
     },
-    dietary: {
-      egglessAvailable: {
-        type: Boolean,
-        default: true,
-      },
+    flavor: {
+      type: String,
+      required: true,
+      default: 'Belgian Chocolate',
+      trim: true,
+    },
+    badge: {
+      type: String,
+      default: 'Bestseller',
+      trim: true,
+    },
+    image: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    altText: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 600,
+    },
+    ingredients: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    egglessAvailable: {
+      type: Boolean,
+      default: true,
     },
     status: {
       type: String,
@@ -105,3 +96,9 @@ const cakeSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model('Cake', cakeSchema);
+
+
+
+
+
+

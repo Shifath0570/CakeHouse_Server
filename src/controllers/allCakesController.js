@@ -23,7 +23,7 @@ const getAllCakes = async (req, res) => {
     }
 
     if (eggless === 'true') {
-      filter['dietary.egglessAvailable'] = true;
+      filter.egglessAvailable = true;
     }
 
     if (inStock === 'true') {
@@ -35,7 +35,7 @@ const getAllCakes = async (req, res) => {
       filter.$or = [
         { name: regex },
         { category: regex },
-        { 'specs.flavor': regex },
+        { flavor: regex },
         { cakeCode: regex },
       ];
     }
@@ -67,13 +67,25 @@ const getCakeById = async (req, res) => {
 // POST /api/cakes
 const createCake = async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        message: 'Database is not connected.',
+      });
+    }
+
     const body = req.body;
+    const price = body.price;
+    const image = body.image;
+    const description = body.description;
 
-    const price = body.pricing?.price ?? body.price;
-    const image = body.media?.image ?? body.image;
-    const description = body.details?.description ?? body.description;
-
-    if (!body.name || !image || price === undefined || Number.isNaN(Number(price))) {
+    if (
+      !String(body.name || '').trim() ||
+      !String(image || '').trim() ||
+      !String(description || '').trim() ||
+      price === undefined ||
+      price === '' ||
+      Number.isNaN(Number(price))
+    ) {
       return res.status(400).json({
         message: 'Cake name, price, image URL, and description are required.',
       });
@@ -85,48 +97,41 @@ const createCake = async (req, res) => {
       cakeCode: body.cakeCode || body.id || `CAKE-${101 + count}`,
       name: String(body.name).trim(),
       category: body.category || 'Birthday',
-      pricing: {
-        price: Number(price),
-        discountPrice:
-          (body.pricing?.discountPrice ?? body.discountPrice) !== null &&
-          (body.pricing?.discountPrice ?? body.discountPrice) !== undefined &&
-          (body.pricing?.discountPrice ?? body.discountPrice) !== ''
-            ? Number(body.pricing?.discountPrice ?? body.discountPrice)
-            : null,
-        currency: body.pricing?.currency || 'BDT',
-      },
-      specs: {
-        weight: body.specs?.weight || body.weight || '1.5 lbs',
-        flavor: body.specs?.flavor || body.flavor || 'Belgian Chocolate',
-        badge: body.specs?.badge || body.badge || 'Bestseller',
-      },
-      media: {
-        image: String(image).trim(),
-        altText: String(body.media?.altText || body.name).trim(),
-      },
-      details: {
-        description: String(description || '').trim(),
-        ingredients: String(
-          body.details?.ingredients ?? body.ingredients ?? ''
-        ).trim(),
-      },
-      dietary: {
-        egglessAvailable: Boolean(
-          body.dietary?.egglessAvailable ?? body.egglessAvailable ?? true
-        ),
-      },
+      price: Number(price),
+      discountPrice:
+        body.discountPrice !== null &&
+        body.discountPrice !== undefined &&
+        body.discountPrice !== ''
+          ? Number(body.discountPrice)
+          : null,
+      currency: body.currency || 'BDT',
+      weight: body.weight || '1.5 lbs',
+      flavor: body.flavor || 'Belgian Chocolate',
+      badge: body.badge || 'Bestseller',
+      image: String(image).trim(),
+      altText: String(body.altText || body.name).trim(),
+      description: String(description).trim(),
+      ingredients: String(body.ingredients || '').trim(),
+      egglessAvailable:
+        body.egglessAvailable !== undefined ? Boolean(body.egglessAvailable) : true,
       status: body.status || 'published',
       inStock: body.inStock !== undefined ? Boolean(body.inStock) : true,
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
     });
 
-    console.log('Inserted into:', mongoose.connection.name, allCakes.collection.name, cake._id);
+    console.log(
+      'Inserted into:',
+      mongoose.connection.name,
+      allCakes.collection.name,
+      cake._id
+    );
 
     return res.status(201).json({
       message: 'Cake created successfully.',
       cake,
     });
   } catch (error) {
+    console.error('createCake error:', error);
     return res.status(500).json({
       message: error.message || 'Failed to create cake.',
     });
@@ -139,63 +144,34 @@ const updateCake = async (req, res) => {
     const body = req.body;
     const updates = {};
 
+    if (body.cakeCode !== undefined) updates.cakeCode = String(body.cakeCode).trim();
     if (body.name !== undefined) updates.name = String(body.name).trim();
     if (body.category !== undefined) updates.category = body.category;
+    if (body.price !== undefined) updates.price = Number(body.price);
+    if (body.discountPrice !== undefined) {
+      updates.discountPrice =
+        body.discountPrice === null || body.discountPrice === ''
+          ? null
+          : Number(body.discountPrice);
+    }
+    if (body.currency !== undefined) updates.currency = body.currency;
+    if (body.weight !== undefined) updates.weight = body.weight;
+    if (body.flavor !== undefined) updates.flavor = body.flavor;
+    if (body.badge !== undefined) updates.badge = body.badge;
+    if (body.image !== undefined) updates.image = String(body.image).trim();
+    if (body.altText !== undefined) updates.altText = String(body.altText).trim();
+    if (body.description !== undefined) {
+      updates.description = String(body.description).trim();
+    }
+    if (body.ingredients !== undefined) {
+      updates.ingredients = String(body.ingredients).trim();
+    }
+    if (body.egglessAvailable !== undefined) {
+      updates.egglessAvailable = Boolean(body.egglessAvailable);
+    }
     if (body.status !== undefined) updates.status = body.status;
     if (body.inStock !== undefined) updates.inStock = Boolean(body.inStock);
     if (body.isActive !== undefined) updates.isActive = Boolean(body.isActive);
-
-    if (body.price !== undefined || body.pricing?.price !== undefined) {
-      updates['pricing.price'] = Number(body.pricing?.price ?? body.price);
-    }
-    if (
-      body.discountPrice !== undefined ||
-      body.pricing?.discountPrice !== undefined
-    ) {
-      const rawDiscount = body.pricing?.discountPrice ?? body.discountPrice;
-      updates['pricing.discountPrice'] =
-        rawDiscount === null || rawDiscount === '' ? null : Number(rawDiscount);
-    }
-
-    if (body.weight !== undefined || body.specs?.weight !== undefined) {
-      updates['specs.weight'] = body.specs?.weight ?? body.weight;
-    }
-    if (body.flavor !== undefined || body.specs?.flavor !== undefined) {
-      updates['specs.flavor'] = body.specs?.flavor ?? body.flavor;
-    }
-    if (body.badge !== undefined || body.specs?.badge !== undefined) {
-      updates['specs.badge'] = body.specs?.badge ?? body.badge;
-    }
-
-    if (body.image !== undefined || body.media?.image !== undefined) {
-      updates['media.image'] = String(body.media?.image ?? body.image).trim();
-    }
-
-    if (
-      body.description !== undefined ||
-      body.details?.description !== undefined
-    ) {
-      updates['details.description'] = String(
-        body.details?.description ?? body.description
-      ).trim();
-    }
-    if (
-      body.ingredients !== undefined ||
-      body.details?.ingredients !== undefined
-    ) {
-      updates['details.ingredients'] = String(
-        body.details?.ingredients ?? body.ingredients
-      ).trim();
-    }
-
-    if (
-      body.egglessAvailable !== undefined ||
-      body.dietary?.egglessAvailable !== undefined
-    ) {
-      updates['dietary.egglessAvailable'] = Boolean(
-        body.dietary?.egglessAvailable ?? body.egglessAvailable
-      );
-    }
 
     const updatedCake = await allCakes.findOneAndUpdate(
       buildCakeFilter(req.params.id),
@@ -241,3 +217,8 @@ const deleteCake = async (req, res) => {
 };
 
 module.exports = { getAllCakes, getCakeById, createCake, updateCake, deleteCake,};
+
+
+
+
+
