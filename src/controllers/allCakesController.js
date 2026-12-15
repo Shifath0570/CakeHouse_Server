@@ -120,6 +120,8 @@ const createCake = async (req, res) => {
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
     });
 
+    console.log('Inserted into:', mongoose.connection.name, allCakes.collection.name, cake._id);
+
     return res.status(201).json({
       message: 'Cake created successfully.',
       cake,

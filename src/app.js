@@ -3,11 +3,14 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/database');
 
+
 // Load env vars
 dotenv.config();
 
+
 // Connect to database
 connectDB();
+
 
 const app = express();
 
@@ -31,7 +34,7 @@ const occasionCakesRoutes = require('./routes/occasionCakesRoutes');
 
 
 // Use routes
-app.use('/api/cakes', allCakesRoutes);
+app.use('/api/allcakes', allCakesRoutes);
 app.use('/api/occasioncakes', occasionCakesRoutes);
 
 
