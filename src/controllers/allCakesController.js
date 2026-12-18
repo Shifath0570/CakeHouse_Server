@@ -1,3 +1,4 @@
+
 const mongoose = require('mongoose');
 const allCakes = require('../models/allCakes');
 
@@ -113,8 +114,10 @@ const createCake = async (req, res) => {
       description: String(description).trim(),
       ingredients: String(body.ingredients || '').trim(),
       egglessAvailable:
-        body.egglessAvailable !== undefined ? Boolean(body.egglessAvailable) : true,
-      status: body.status || 'published',
+        body.egglessAvailable !== undefined
+          ? Boolean(body.egglessAvailable)
+          : true,
+      status: 'pending',
       inStock: body.inStock !== undefined ? Boolean(body.inStock) : true,
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
     });
@@ -169,7 +172,9 @@ const updateCake = async (req, res) => {
     if (body.egglessAvailable !== undefined) {
       updates.egglessAvailable = Boolean(body.egglessAvailable);
     }
-    if (body.status !== undefined) updates.status = body.status;
+    if (body.status === 'pending' || body.status === 'published') {
+      updates.status = body.status;
+    }
     if (body.inStock !== undefined) updates.inStock = Boolean(body.inStock);
     if (body.isActive !== undefined) updates.isActive = Boolean(body.isActive);
 
@@ -216,9 +221,13 @@ const deleteCake = async (req, res) => {
   }
 };
 
-module.exports = { getAllCakes, getCakeById, createCake, updateCake, deleteCake,};
-
-
+module.exports = {
+  getAllCakes,
+  getCakeById,
+  createCake,
+  updateCake,
+  deleteCake,
+};
 
 
 

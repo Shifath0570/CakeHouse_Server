@@ -77,8 +77,8 @@ const cakeSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['draft', 'published', 'archived', 'out_of_stock'],
-      default: 'published',
+      enum: ['pending', 'published'],
+      default: 'pending',
     },
     inStock: {
       type: Boolean,
@@ -96,7 +96,6 @@ const cakeSchema = new mongoose.Schema(
 );
 
 module.exports = mongoose.model('Cake', cakeSchema);
-
 
 
 
